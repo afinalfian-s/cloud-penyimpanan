@@ -1,0 +1,318 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>Awan Penyimpanan</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 850px;
+      margin: auto;
+    }
+
+    header {
+      margin: 25px 0 30px;
+    }
+
+    header h1 {
+      font-size: 30px;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: #94a3b8;
+    }
+
+    .status {
+      display: inline-block;
+      margin-top: 15px;
+      padding: 8px 12px;
+      border-radius: 20px;
+      background: #1e293b;
+      color: #fbbf24;
+      font-size: 13px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      font-size: 19px;
+      margin-bottom: 18px;
+    }
+
+    .form {
+      display: grid;
+      grid-template-columns: 1fr 120px auto;
+      gap: 10px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: white;
+      outline: none;
+      min-width: 0;
+    }
+
+    input:focus {
+      border-color: #38bdf8;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      background: #0284c7;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: 0.85;
+    }
+
+    .delete {
+      background: #dc2626;
+      padding: 9px 12px;
+    }
+
+    .product {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid #334155;
+    }
+
+    .product:last-child {
+      border-bottom: none;
+    }
+
+    .product small {
+      display: block;
+      margin-top: 5px;
+      color: #94a3b8;
+    }
+
+    #message {
+      color: #94a3b8;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .form {
+        grid-template-columns: 1fr;
+      }
+
+      header h1 {
+        font-size: 25px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <header>
+      <h1>☁️ Awan Penyimpanan</h1>
+      <p>Cloud Inventory Management System</p>
+      <div class="status" id="status">
+        Menghubungkan ke server...
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Tambah Produk</h2>
+
+      <form class="form" id="productForm">
+        <input
+          type="text"
+          id="productName"
+          placeholder="Nama produk"
+          required
+        >
+
+        <input
+          type="number"
+          id="productStock"
+          placeholder="Stok"
+          min="0"
+          required
+        >
+
+        <button type="submit">Tambah</button>
+      </form>
+
+      <p id="message"></p>
+    </section>
+
+    <section class="card">
+      <h2>Daftar Inventaris</h2>
+      <div id="productList">
+        Memuat data...
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const API = "/api/products";
+
+    const productList = document.getElementById("productList");
+    const message = document.getElementById("message");
+    const status = document.getElementById("status");
+    const form = document.getElementById("productForm");
+
+    async function checkServer() {
+      try {
+        const response = await fetch("/api/health");
+
+        if (!response.ok) throw new Error("Server error");
+
+        status.textContent = "● Server Online";
+        status.style.color = "#4ade80";
+
+      } catch (error) {
+        status.textContent = "● Server Offline";
+        status.style.color = "#f87171";
+      }
+    }
+
+    async function loadProducts() {
+      try {
+        const response = await fetch(API);
+
+        if (!response.ok) {
+          throw new Error("Gagal mengambil data");
+        }
+
+        const products = await response.json();
+
+        productList.innerHTML = "";
+
+        if (products.length === 0) {
+          productList.textContent = "Belum ada produk.";
+          return;
+        }
+
+        products.forEach(product => {
+          const item = document.createElement("div");
+          item.className = "product";
+
+          const info = document.createElement("div");
+
+          const name = document.createElement("strong");
+          name.textContent = product.name;
+
+          const stock = document.createElement("small");
+          stock.textContent = "Stok: " + product.stock;
+
+          info.append(name, stock);
+
+          const deleteButton = document.createElement("button");
+          deleteButton.className = "delete";
+          deleteButton.textContent = "Hapus";
+
+          deleteButton.addEventListener("click", () => {
+            deleteProduct(product.id);
+          });
+
+          item.append(info, deleteButton);
+          productList.appendChild(item);
+        });
+
+      } catch (error) {
+        productList.textContent = "Gagal memuat data produk.";
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const name = document.getElementById("productName").value.trim();
+      const stock = Number(document.getElementById("productStock").value);
+
+      if (!name || !Number.isFinite(stock) || stock < 0) {
+        message.textContent = "Masukkan data produk yang valid.";
+        return;
+      }
+
+      try {
+        const response = await fetch(API, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ name, stock })
+        });
+
+        if (!response.ok) {
+          throw new Error("Gagal menambahkan produk");
+        }
+
+        form.reset();
+        message.textContent = "Produk berhasil ditambahkan!";
+
+        await loadProducts();
+
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+
+    async function deleteProduct(id) {
+      if (!confirm("Hapus produk ini?")) return;
+
+      try {
+        const response = await fetch(`${API}/${id}`, {
+          method: "DELETE"
+        });
+
+        if (!response.ok) {
+          throw new Error("Gagal menghapus produk");
+        }
+
+        message.textContent = "Produk berhasil dihapus.";
+
+        await loadProducts();
+
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    }
+
+    checkServer();
+    loadProducts();
+  </script>
+</body>
+</html>
