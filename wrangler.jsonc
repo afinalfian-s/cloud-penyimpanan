@@ -12,8 +12,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "awan-db",
-      "database_id": "ISI_NANTI"
+      "database_name": "database",
+      "database_id": "e9a3c139-b02d-4cc2-8687-43e9b60321e7"
     }
   ]
 }
