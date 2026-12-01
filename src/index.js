@@ -51,6 +51,55 @@ export default {
       }
     }
 
+    
+    // Update product
+    if (url.pathname.startsWith("/api/products/") && request.method === "PUT") {
+      try {
+        const id = url.pathname.split("/").pop();
+
+        if (!/^\d+$/.test(id)) {
+          return Response.json({ error: "Invalid ID" }, { status: 400 });
+        }
+
+        const body = await request.json();
+
+        if (
+          body.stock === undefined ||
+          !Number.isInteger(Number(body.stock)) ||
+          Number(body.stock) < 0
+        ) {
+          return Response.json(
+            { error: "Invalid stock value" },
+            { status: 400 }
+          );
+        }
+
+        const result = await env.DB
+          .prepare("UPDATE products SET stock = ? WHERE id = ?")
+          .bind(Number(body.stock), Number(id))
+          .run();
+
+        if (result.meta.changes === 0) {
+          return Response.json(
+            { error: "Product not found" },
+            { status: 404 }
+          );
+        }
+
+        return Response.json({
+          success: true,
+          message: "Product updated"
+        });
+
+      } catch {
+        return Response.json(
+          { error: "Invalid request" },
+          { status: 400 }
+        );
+      }
+    }
+    
+
     // Delete product
     if (url.pathname.startsWith("/api/products/") && request.method === "DELETE") {
       const id = url.pathname.split("/").pop();
